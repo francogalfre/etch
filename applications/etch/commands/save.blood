@@ -1,0 +1,8 @@
+/// `etch save <project> <kind> <title> <body>`: stores a memory by hand.
+namespace etch.commands
+
+pub fn save(project: str, draft: etch.memory.Draft) needs { std.sys.Env, std.sys.Fs } fails { bsqlite.Error } {
+    let db = etch.store.open(etch.database_path())?
+    defer bsqlite.Database.close(move db)
+    etch.store.keep(mut db, project, "manual", draft)?
+}

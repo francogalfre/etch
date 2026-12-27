@@ -1,0 +1,25 @@
+/// Where Etch keeps its data and how much it returns, read from the environment.
+namespace etch
+
+pub const VERSION: str = "0.1.0"
+const DEFAULT_LIMIT: u64 = 5
+
+/// `ETCH_DB`, or `~/.etch/etch.db`.
+pub fn database_path() -> str needs { std.sys.Env } {
+    let custom = std.sys.Env.var("ETCH_DB") ?? ""
+    if !custom.is_empty() { return custom }
+    let home = std.sys.Env.var("HOME") ?? "/tmp"
+    "$home/.etch/etch.db"
+}
+
+/// `ETCH_LIMIT`, or 5 results.
+pub fn result_limit() -> u64 needs { std.sys.Env } {
+    std.num.parse_u64(std.sys.Env.var("ETCH_LIMIT") ?? "") catch { _ => DEFAULT_LIMIT }
+}
+
+/// `ETCH_PROJECT`, or the name of the current folder.
+pub fn current_project() -> str needs { std.sys.Env } {
+    let custom = std.sys.Env.var("ETCH_PROJECT") ?? ""
+    if !custom.is_empty() { return custom }
+    etch.capture.project_name(std.sys.Env.var("PWD") ?? "")
+}

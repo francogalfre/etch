@@ -1,0 +1,25 @@
+/// `etch hook <Event>`: stores one hook event, prints context on session start and distills
+/// the session when it stops.
+namespace etch.commands
+
+const STDIN_LIMIT: u64 = 16 * 1024 * 1024
+const START_BUDGET: u64 = 1500
+
+pub fn hook(event: str) needs { std.sys.Env, std.sys.Stdio, std.sys.Fs } fails { std.sys.IoError, std.json.Bad, bsqlite.Error } {
+    let raw = std.sys.Stdio.read_all_bytes(STDIN_LIMIT)?.into_vec()
+    let payload = etch.capture.parse(event, raw.view_of())?
+    let db = etch.store.open(etch.database_path())?
+    defer bsqlite.Database.close(move db)
+    if event == "SessionStart" {
+        std.sys.Stdio.write_out(render_context(mut db, payload.project, START_BUDGET)?)?
+        return
+    }
+    if !payload.body.is_empty() {
+        etch.store.add_event(mut db, payload.session, payload.project, etch.memory.Event { kind: payload.kind, tool: payload.tool, body: payload.body })?
+    }
+    if event == "Stop" || event == "SessionEnd" {
+        for draft in etch.capture.distill(etch.store.session_events(mut db, payload.session)?) {
+            etch.store.keep(mut db, payload.project, payload.session, draft)?
+        }
+    }
+}

@@ -1,0 +1,51 @@
+/// `etch mcp`: serves the three Etch tools over stdio until the client closes stdin.
+namespace etch.commands
+
+const SEARCH_LIMIT: u64 = 5
+const CONTEXT_BUDGET: u64 = 2000
+
+pub fn run_tool(mut db: bsqlite.Database, project: str, tool: str, arguments: str) -> str needs { std.sys.Fs } fails { bsqlite.Error, std.json.Bad } {
+    let args = std.json.Cursor.new(std.bytes.of_str(arguments).view_of())
+    if tool == "etch_search" {
+        let found = find(mut db, project, args.opt_str("query")? ?? "", SEARCH_LIMIT, "\n")?
+        return if found.is_empty() { "No memories match." } else { found }
+    }
+    if tool == "etch_save" {
+        let draft = etch.memory.Draft { kind: args.opt_str("kind")? ?? "note", title: args.opt_str("title")? ?? "", body: args.opt_str("body")? ?? "" }
+        if draft.title.is_empty() { return "A title is needed." }
+        etch.store.keep(mut db, project, "mcp", draft)?
+        return "Saved."
+    }
+    render_context(mut db, project, CONTEXT_BUDGET)?
+}
+
+pub fn reply(mut db: bsqlite.Database, project: str, line: str) -> str needs { std.sys.Fs } fails { bsqlite.Error, std.json.Bad } {
+    let request = etch.mcp.parse_request(line)?
+    if request.id.is_empty() { return "" }
+    if etch.mcp.answer(request, etch.VERSION) is .Some(text) { return text }
+    etch.mcp.text_result(request.id, run_tool(mut db, project, request.tool, request.arguments)?)
+}
+
+pub fn mcp() needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } fails { bsqlite.Error, std.sys.IoError } {
+    let project = etch.current_project()
+    let db = etch.store.open(etch.database_path())?
+    defer bsqlite.Database.close(move db)
+    let pending = std.bytes.Bytes.new()
+    let chunk = std.bytes.Bytes.new()
+    loop {
+        chunk.clear()
+        if std.sys.Stdio.read_in(mut chunk)? == 0 { break }
+        pending.push_bytes(chunk.view_of())
+        let text = pending.to_str() catch { _ => "" }
+        if !text.contains("\n") { continue }
+        let lines = text.split("\n")
+        pending.clear()
+        pending.push_str(lines[lines.len() - 1])
+        for i in 0..lines.len() - 1 {
+            let line = lines[i].trim()
+            if line.is_empty() { continue }
+            let answer = reply(mut db, project, line) catch { _ => "" }
+            if !answer.is_empty() { std.sys.Stdio.write_out(std.bytes.of_str(answer).view_of())? }
+        }
+    }
+}

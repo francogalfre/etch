@@ -1,0 +1,16 @@
+/// The `etch` binary: agent hooks, search, manual saves, session context and the MCP server.
+Package {
+    name: "etch"
+    version: "0.1.0"
+    src: "."
+    entry: "etch.main"
+    caps: [.Clock, .Env, .Fs, .Stdio]
+    deps: [
+        Dep { name: "etch.memory", caps: [] }
+        Dep { name: "etch.capture", caps: [] }
+        Dep { name: "etch.search", caps: [] }
+        Dep { name: "etch.mcp", caps: [] }
+        Dep { name: "etch.store", caps: [.Clock, .Fs, .Stdio] }
+        Dep { name: "bsqlite", source: .Blood, caps: [.Clock, .Fs, .Stdio] }
+    ]
+}

@@ -1,0 +1,20 @@
+/// `etch search <project> <query>`: prints the best memories for the query.
+namespace etch.commands
+
+/// Ranks a project's memories, counts each hit and formats them with `separator` between them.
+pub fn find(mut db: bsqlite.Database, project: str, query: str, limit: u64, separator: str) -> str needs { std.sys.Fs } fails { bsqlite.Error } {
+    let memories = etch.store.memories(mut db, project)?
+    let out = std.bytes.Bytes.new()
+    for hit in etch.search.search(memories, query, limit) {
+        let m = memories[hit.index].clone()
+        etch.store.record_hit(mut db, m.id)?
+        out.push_str("[${m.kind}] ${m.title}\n${m.body}\n$separator")
+    }
+    out.to_str() catch { _ => "" }
+}
+
+pub fn search(project: str, query: str) needs { std.sys.Env, std.sys.Stdio, std.sys.Fs } fails { std.sys.IoError, bsqlite.Error } {
+    let db = etch.store.open(etch.database_path())?
+    defer bsqlite.Database.close(move db)
+    std.sys.Stdio.write_out(find(mut db, project, query, etch.result_limit(), "---\n")?)?
+}

@@ -1,0 +1,32 @@
+/// Reads the command line and runs one command. Every command returns its exit status.
+namespace etch
+
+const USAGE: str = "etch hook <Event> | search <project> <query> | save <project> <kind> <title> <body> | context <project> | mcp\n"
+
+pub fn argument(arguments: Vec<str>, index: u64) -> str {
+    arguments.get_cloned(index) ?? ""
+}
+
+pub fn main() -> u8 needs { std.sys.Env, std.sys.Stdio, std.sys.Fs } {
+    let a = std.os.args()
+    let command = argument(a, 0)
+    try {
+        if command == "hook" {
+            // A hook must never break the agent, so its errors still exit 0.
+            etch.commands.hook(argument(a, 1)) catch { _ => () }
+        } else if command == "search" {
+            etch.commands.search(argument(a, 1), argument(a, 2))?
+        } else if command == "save" {
+            etch.commands.save(argument(a, 1), etch.memory.Draft { kind: argument(a, 2), title: argument(a, 3), body: argument(a, 4) })?
+        } else if command == "context" {
+            etch.commands.context(argument(a, 1))?
+        } else if command == "mcp" {
+            etch.commands.mcp()?
+        } else {
+            std.sys.Stdio.write_out(USAGE)?
+        }
+        0
+    } catch {
+        _ => 1,
+    }
+}
