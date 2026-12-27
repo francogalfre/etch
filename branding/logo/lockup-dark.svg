@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="160" viewBox="0 0 560 160">
+<rect width="560" height="160" fill="#0B0809"/>
+<g transform="translate(20 20)"><g fill="#E0243B" stroke="#E0243B" stroke-width="0.6" stroke-linejoin="round"><path d="M44 44 L12 44 A32 32 0 0 1 44 12 Z"/><path d="M44 44 L44 12 A32 32 0 0 1 76 44 Z"/><rect x="76" y="12" width="32" height="32"/><path d="M44 44 L44 76 A32 32 0 0 1 12 44 Z"/><path d="M44 44 L76 44 A32 32 0 0 1 44 76 Z"/><path d="M108 76 L76 76 A32 32 0 0 1 108 44 Z"/><rect x="12" y="76" width="32" height="32"/><path d="M76 76 L76 108 A32 32 0 0 1 44 76 Z"/><path d="M76 76 L108 76 A32 32 0 0 1 76 108 Z"/></g></g>
+<text x="168" y="113" font-family="Gabarito, Inter, sans-serif" font-weight="600" font-size="112" letter-spacing="-4" fill="#F3EEE9">etch</text>
+</svg>
