@@ -1,0 +1,25 @@
+/// Domain types shared by capture, search, storage and the command line.
+namespace etch.memory
+
+/// One hook event as stored for a session: the event name, the tool it came from and a compact body.
+pub struct Event {
+    pub kind: str,
+    pub tool: str,
+    pub body: str,
+}
+
+/// A memory proposed by capture before it is stored.
+pub struct Draft {
+    pub kind: str,
+    pub title: str,
+    pub body: str,
+}
+
+/// A stored memory. `hits` counts how often a search returned it.
+pub struct Memory {
+    pub id: i64,
+    pub kind: str,
+    pub title: str,
+    pub body: str,
+    pub hits: i64,
+}

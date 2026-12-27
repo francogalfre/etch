@@ -1,0 +1,53 @@
+/// Newline-delimited JSON-RPC 2.0, enough for Claude Code, Codex and any MCP client.
+namespace etch.mcp
+
+const PROTOCOL_VERSION: str = "2025-06-18"
+
+/// One request line, read once. `id` is the raw JSON id; empty means a notification.
+pub struct Request {
+    pub id: str,
+    pub method: str,
+    pub tool: str,
+    pub arguments: str,
+}
+
+pub fn parse_request(line: str) -> Request fails { std.json.Bad } {
+    let cursor = std.json.Cursor.new(std.bytes.of_str(line).view_of())
+    let method = cursor.opt_str("method")? ?? ""
+    let id = match cursor.opt_field("id")? {
+        .Some(c) => std.text.from_utf8_slice(c.raw()?) catch { _ => "" }
+        .None => ""
+    }
+    let tool = ""
+    let arguments = "{}"
+    if method == "tools/call" {
+        let params = cursor.field("params")?
+        tool = params.opt_str("name")? ?? ""
+        if params.opt_field("arguments")? is .Some(a) {
+            arguments = std.text.from_utf8_slice(a.raw()?) catch { _ => "{}" }
+        }
+    }
+    Request { id, method, tool, arguments }
+}
+
+pub fn result(id: str, body: str) -> str {
+    "{\"jsonrpc\":\"2.0\",\"id\":$id,\"result\":$body}\n"
+}
+
+pub fn text_result(id: str, text: str) -> str {
+    let body = std.bytes.Bytes.new()
+    body.push_str("{\"content\":[{\"type\":\"text\",\"text\":")
+    std.json.push_str_with(mut body, text, std.json.PutStrOptions {})
+    body.push_str("}]}")
+    result(id, body.to_str() catch { _ => "{}" })
+}
+
+/// The reply to every method that needs no tool, or `.None` when the request is a tool call.
+pub fn answer(request: Request, version: str) -> Option<str> {
+    if request.method == "initialize" {
+        return .Some(result(request.id, "{\"protocolVersion\":\"$PROTOCOL_VERSION\",\"capabilities\":{\"tools\":{}},\"serverInfo\":{\"name\":\"etch\",\"version\":\"$version\"}}"))
+    }
+    if request.method == "tools/list" { return .Some(result(request.id, "{\"tools\":${tools_json()}}")) }
+    if request.method == "tools/call" { return .None }
+    .Some(result(request.id, "{}"))
+}

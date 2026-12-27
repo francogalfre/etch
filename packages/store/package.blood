@@ -1,0 +1,11 @@
+/// Local SQLite storage for Etch (WAL): raw events, distilled memories and a full text index.
+Package {
+    name: "etch.store"
+    src: "."
+    caps: [.Clock, .Fs, .Stdio]
+    deps: [
+        Dep { name: "etch.memory", caps: [] }
+        Dep { name: "bsqlite", source: .Blood, caps: [.Clock, .Fs, .Stdio] }
+    ]
+    test_caps: [.Clock, .Env, .Fs, .Stdio]
+}

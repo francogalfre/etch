@@ -1,0 +1,28 @@
+/// Small text rules shared by payload parsing and distilling.
+namespace etch.capture
+
+/// Cuts `text` to at most `limit` bytes without splitting a character.
+pub fn truncate(text: str, limit: u64) -> str {
+    if text.len() <= limit { return text.clone() }
+    text[0..text.floor_char_boundary(limit)].clone()
+}
+
+/// The project name Etch files memories under: the last folder of the working directory.
+pub fn project_name(directory: str) -> str {
+    let parts = directory.split("/")
+    loop (k: u64 = parts.len()) {
+        if k == 0 { break "unknown" }
+        let part = parts[k - 1].clone()
+        if !part.is_empty() { break part }
+        continue(k - 1)
+    }
+}
+
+pub fn lowercase(text: str) -> str {
+    let out = std.bytes.Bytes.new()
+    for i in 0..text.len() {
+        let b = text.byte(i)
+        out.push_byte(if b >= 'A' && b <= 'Z' { b + 32 } else { b })
+    }
+    out.to_str() catch { _ => "" }
+}

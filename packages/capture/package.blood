@@ -1,0 +1,8 @@
+/// Turns agent hook payloads into events and distills a session into memories with rules.
+/// Pure: no file, network or clock access, so captured data cannot leave the machine from here.
+Package {
+    name: "etch.capture"
+    src: "."
+    caps: []
+    deps: [Dep { name: "etch.memory", caps: [] }]
+}

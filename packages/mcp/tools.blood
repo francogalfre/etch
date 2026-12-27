@@ -1,0 +1,8 @@
+/// The three tools Etch exposes. Short descriptions keep their cost near 170 tokens a session.
+namespace etch.mcp
+
+pub fn tools_json() -> str {
+    """
+    [{"name":"etch_search","description":"Search this project's memory: past fixes, decisions, preferences and sessions.","inputSchema":{"type":"object","properties":{"query":{"type":"string"}},"required":["query"]}},{"name":"etch_save","description":"Save a decision or lesson worth remembering in this project.","inputSchema":{"type":"object","properties":{"kind":{"type":"string","enum":["decision","fix","preference","note"]},"title":{"type":"string"},"body":{"type":"string"}},"required":["title","body"]}},{"name":"etch_context","description":"List the newest memories of this project.","inputSchema":{"type":"object","properties":{}}}]
+    """
+}

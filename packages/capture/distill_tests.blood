@@ -1,0 +1,17 @@
+namespace etch.capture
+
+test "distill finds a fix, a preference and the session goal" {
+    let events: Vec<etch.memory.Event> = [
+        etch.memory.Event { kind: "UserPromptSubmit", tool: "", body: "make the cart total include taxes" },
+        etch.memory.Event { kind: "PostToolUse", tool: "Bash", body: "cmd: pnpm test cart\nstatus: fail\nout: FAIL expected 110 got 100" },
+        etch.memory.Event { kind: "PostToolUse", tool: "Edit", body: "file: src/cart.ts" },
+        etch.memory.Event { kind: "UserPromptSubmit", tool: "", body: "no, never round before adding tax" },
+        etch.memory.Event { kind: "PostToolUse", tool: "Bash", body: "cmd: pnpm test cart\nstatus: ok\nout: 3 passed" },
+    ]
+    let drafts = distill(events)
+    assert drafts.len() == 3
+    assert drafts[0].kind == "preference"
+    assert drafts[1].kind == "fix"
+    assert drafts[1].body.contains("src/cart.ts")
+    assert drafts[2].kind == "session"
+}

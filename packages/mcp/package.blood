@@ -1,0 +1,7 @@
+/// The Model Context Protocol surface: JSON-RPC requests in, responses out. Pure: the binary
+/// decides what each tool does and owns stdin and stdout.
+Package {
+    name: "etch.mcp"
+    src: "."
+    caps: []
+}

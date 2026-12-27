@@ -1,0 +1,52 @@
+/// Turns text into lowercase search terms: splits on anything that is not a letter or digit,
+/// drops stopwords and strips a few English suffixes.
+namespace etch.search
+
+/// A list, not a const table: Blood 0.0.23 cannot keep `str` views in constants yet.
+pub fn stopwords() -> Vec<str> {
+    ["the", "a", "an", "and", "or", "of", "to", "in", "on", "for", "is", "it", "we", "with", "was", "this", "that", "be", "by", "as", "at", "from", "el", "la", "los", "las", "de", "del", "que", "en", "y", "un", "una", "por", "para", "con", "se", "es", "lo", "what", "why", "how", "did", "do", "does", "which", "when", "where", "who", "our", "use", "used"]
+}
+/// A list, not a const table: Blood 0.0.23 cannot keep `str` views in constants yet.
+pub fn suffixes() -> Vec<str> {
+    ["ing", "ed", "s"]
+}
+
+pub fn is_word_byte(b: u8) -> bool {
+    (b >= 'a' && b <= 'z') || (b >= 'A' && b <= 'Z') || (b >= '0' && b <= '9') || b >= 128
+}
+
+pub fn lower_byte(b: u8) -> u8 {
+    if b >= 'A' && b <= 'Z' { b + 32 } else { b }
+}
+
+pub fn is_stopword(word: str) -> bool {
+    stopwords().contains(word)
+}
+
+pub fn stem(word: str) -> str {
+    for suffix in suffixes() {
+        if word.len() >= suffix.len() + 3 && word.ends_with(suffix) {
+            return word[0..word.len() - suffix.len()].clone()
+        }
+    }
+    word.clone()
+}
+
+pub fn terms(text: str) -> Vec<str> {
+    let out: Vec<str> = []
+    let current = std.bytes.Bytes.new()
+    let n = text.len()
+    for i in 0..n + 1 {
+        let b: u8 = if i < n { text.byte(i) } else { ' ' }
+        if is_word_byte(b) {
+            current.push_byte(lower_byte(b))
+        } else if !current.is_empty() {
+            let word = current.to_str() catch { _ => "" }
+            current.clear()
+            if word.len() > 1 && !is_stopword(word) {
+                out.push(stem(word))
+            }
+        }
+    }
+    out
+}

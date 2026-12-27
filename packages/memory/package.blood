@@ -1,0 +1,6 @@
+/// The shapes Etch passes between packages: raw events, distilled drafts and stored memories.
+Package {
+    name: "etch.memory"
+    src: "."
+    caps: []
+}

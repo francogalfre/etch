@@ -1,0 +1,10 @@
+namespace etch.search
+
+test "terms splits, lowercases and stems" {
+    let t = terms("Fixed the Parsing of --name flags")
+    assert t.len() == 4
+    assert t[0] == "fix"
+    assert t[1] == "pars"
+    assert t[2] == "name"
+    assert t[3] == "flag"
+}

@@ -1,0 +1,72 @@
+/// Rules that turn one session's events into memories, with no model call: the goal and the
+/// agent's final message, fixes (a failing command that later passes), and user corrections.
+namespace etch.capture
+
+/// A list, not a const table: Blood 0.0.23 cannot keep `str` views in constants yet.
+pub fn correction_marks() -> Vec<str> {
+    ["no,", "no ", "don't", "dont", "instead", "never", "always", "prefer", "should", "nunca", "siempre", "mejor", "en vez", "usá", "use "]
+}
+
+pub fn field(body: str, key: str) -> str {
+    for line in body.lines() {
+        if line.starts_with(key) { return line[key.len()..line.len()].trim() }
+    }
+    ""
+}
+
+pub fn head_words(command: str, count: u64) -> str {
+    let words = command.split(" ")
+    std.text.join(words.slice(0, std.num.min(count, words.len())), " ")
+}
+
+pub fn is_correction(prompt: str) -> bool {
+    let text = lowercase(prompt)
+    for mark in correction_marks() { if text.starts_with(mark) || text.contains(" $mark") { return true } }
+    false
+}
+
+pub fn session_draft(goal: str, outcome: str, files: Vec<str>) -> etch.memory.Draft {
+    let edited = std.text.join(files, ", ")
+    etch.memory.Draft { kind: "session", title: truncate(goal, 90), body: "Asked: ${truncate(goal, 400)}\nResult: ${truncate(outcome, 1500)}\nFiles changed: $edited" }
+}
+
+pub fn distill(events: Vec<etch.memory.Event>) -> Vec<etch.memory.Draft> {
+    let out: Vec<etch.memory.Draft> = []
+    let files: Vec<str> = []
+    let goal = ""
+    let outcome = ""
+    let failed_command = ""
+    let failed_output = ""
+    let since_failure: Vec<str> = []
+    for e in events {
+        if e.kind == "UserPromptSubmit" {
+            if goal.is_empty() {
+                goal = e.body.clone()
+            } else if is_correction(e.body) {
+                out.push(etch.memory.Draft { kind: "preference", title: truncate(e.body, 80), body: e.body.clone() })
+            }
+        } else if e.kind == "Stop" {
+            outcome = e.body.clone()
+        } else if e.kind == "PostToolUse" && e.tool == "Bash" {
+            let command = field(e.body, "cmd:")
+            let failed = field(e.body, "status:") == "fail"
+            if failed && failed_command.is_empty() {
+                failed_command = command.clone()
+                failed_output = field(e.body, "out:")
+                since_failure.clear()
+            } else if !failed && !failed_command.is_empty() && head_words(command, 2) == head_words(failed_command, 2) {
+                let changed = std.text.join(since_failure, ", ")
+                out.push(etch.memory.Draft { kind: "fix", title: truncate("Fixed failing `$failed_command`", 100), body: "Error: ${truncate(failed_output, 300)}\nFixed by editing: $changed" })
+                failed_command = ""
+            }
+        } else if e.kind == "PostToolUse" {
+            let file = field(e.body, "file:")
+            if !file.is_empty() && e.tool != "Read" {
+                if !files.contains(file) { files.push(file.clone()) }
+                if !failed_command.is_empty() && !since_failure.contains(file) { since_failure.push(file.clone()) }
+            }
+        }
+    }
+    if !goal.is_empty() { out.push(session_draft(goal, outcome, files)) }
+    out
+}

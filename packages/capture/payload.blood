@@ -1,0 +1,67 @@
+/// Reads one Claude Code hook payload and turns it into a compact event body.
+namespace etch.capture
+
+/// A list, not a const table: Blood 0.0.23 cannot keep `str` views in constants yet.
+pub fn failure_marks() -> Vec<str> {
+    ["Error", "error:", "FAIL", "failed", "Traceback", "panic", "exit code 1", "not found", "Exception"]
+}
+const PROMPT_LIMIT: u64 = 2000
+const COMMAND_LIMIT: u64 = 300
+const OUTPUT_LIMIT: u64 = 400
+
+/// What one hook call carries, ready to store.
+pub struct Payload {
+    pub session: str,
+    pub project: str,
+    pub kind: str,
+    pub tool: str,
+    pub body: str,
+}
+
+pub fn looks_failed(output: str) -> bool {
+    for mark in failure_marks() { if output.contains(mark) { return true } }
+    false
+}
+
+pub fn text_field(cursor: std.json.Cursor, key: str) -> str {
+    let value = cursor.opt_str(key) catch { _ => .None }
+    value ?? ""
+}
+
+pub fn bash_body(input: std.json.Cursor, response: Option<std.json.Cursor>) -> str {
+    let command = text_field(input, "command")
+    let output = std.bytes.Bytes.new()
+    if response is .Some(r) {
+        output.push_str(text_field(r, "stdout"))
+        output.push_str("\n")
+        output.push_str(text_field(r, "stderr"))
+    }
+    let text = output.to_str() catch { _ => "" }
+    let status = if looks_failed(text) { "fail" } else { "ok" }
+    "cmd: ${truncate(command, COMMAND_LIMIT)}\nstatus: $status\nout: ${truncate(text.trim(), OUTPUT_LIMIT)}"
+}
+
+pub fn tool_body(tool: str, input: std.json.Cursor, response: Option<std.json.Cursor>) -> str {
+    if tool == "Bash" { return bash_body(input, response) }
+    let file = text_field(input, "file_path")
+    if !file.is_empty() { return "file: $file" }
+    let raw = input.raw() catch { _ => [] }
+    let text = std.text.from_utf8_slice(raw) catch { _ => "" }
+    truncate(text, COMMAND_LIMIT)
+}
+
+pub fn parse(event: str, raw: [u8]) -> Payload fails { std.json.Bad } {
+    let cursor = std.json.Cursor.new(raw)
+    let tool = text_field(cursor, "tool_name")
+    let body = if event == "UserPromptSubmit" {
+        truncate(text_field(cursor, "prompt"), PROMPT_LIMIT)
+    } else if event == "PostToolUse" {
+        let input = cursor.opt_field("tool_input")? ?? std.json.Cursor.new(std.bytes.of_str("{}").view_of())
+        tool_body(tool, input, cursor.opt_field("tool_response")?)
+    } else if event == "Stop" {
+        truncate(text_field(cursor, "last_assistant_message"), PROMPT_LIMIT)
+    } else {
+        ""
+    }
+    Payload { session: text_field(cursor, "session_id"), project: project_name(text_field(cursor, "cwd")), kind: event.clone(), tool, body }
+}

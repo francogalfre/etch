@@ -1,0 +1,16 @@
+namespace etch.store
+
+test "a kept memory is found by full text search and kept only once" {
+    provide { std.sys.SystemEnv, std.sys.SystemFs } {
+        let tmp = std.r#test.TempDir.with_prefix("etch")?
+        defer std.r#test.TempDir.close_quiet(move tmp)
+        let dir = std.r#test.TempDir.path(tmp)
+        let db = open("$dir/etch.db")?
+        defer bsqlite.Database.close(move db)
+        let draft = etch.memory.Draft { kind: "fix", title: "Fixed option parsing", body: "The flag --name was parsed twice" }
+        keep(mut db, "click", "s1", draft)?
+        keep(mut db, "click", "s2", draft)?
+        let rows = db.query("SELECT title FROM memories_fts WHERE memories_fts MATCH 'parsing'")?
+        assert rows.len() == 1
+    }
+}

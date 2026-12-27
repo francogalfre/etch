@@ -1,0 +1,7 @@
+/// Ranks memories for a query with BM25. Pure: no file, network or clock access.
+Package {
+    name: "etch.search"
+    src: "."
+    caps: []
+    deps: [Dep { name: "etch.memory", caps: [] }]
+}

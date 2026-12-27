@@ -1,0 +1,16 @@
+namespace etch.capture
+
+test "parse marks a failing bash call" {
+    let json = "{\"session_id\":\"s1\",\"cwd\":\"/home/me/shop\",\"hook_event_name\":\"PostToolUse\",\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"pnpm test\"},\"tool_response\":{\"stdout\":\"FAIL src/cart.test.ts\",\"stderr\":\"\"}}"
+    let payload = parse("PostToolUse", std.bytes.of_str(json).view_of())?
+    assert payload.project == "shop"
+    assert payload.tool == "Bash"
+    assert payload.body.contains("status: fail")
+}
+
+test "parse keeps only the file of an edit" {
+    let json = "{\"session_id\":\"s1\",\"cwd\":\"/x/shop/\",\"tool_name\":\"Edit\",\"tool_input\":{\"file_path\":\"src/cart.ts\",\"old_string\":\"a\"}}"
+    let payload = parse("PostToolUse", std.bytes.of_str(json).view_of())?
+    assert payload.project == "shop"
+    assert payload.body == "file: src/cart.ts"
+}

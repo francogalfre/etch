@@ -1,0 +1,9 @@
+namespace etch.capture
+
+test "project_name takes the last folder and ignores a trailing slash" {
+    assert project_name("/home/me/shop/") == "shop"
+}
+
+test "truncate keeps short text whole" {
+    assert truncate("cart", 10) == "cart"
+}

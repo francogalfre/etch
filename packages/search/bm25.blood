@@ -1,0 +1,67 @@
+/// BM25 over a project's memories. bsqlite has FTS5 MATCH but no bm25(), so Etch scores in
+/// Blood: title terms count twice, and memories the agent already used get a small boost.
+namespace etch.search
+
+const K1: f64 = 1.2
+const B: f64 = 0.75
+const HIT_BOOST: f64 = 0.1
+
+/// A search hit: the position of the memory in the input list and its score.
+@derive(Copy)
+pub struct Scored {
+    pub index: u64,
+    pub score: f64,
+}
+
+pub fn document_terms(memory: etch.memory.Memory) -> Vec<str> {
+    let out = terms(memory.title)
+    for word in terms(memory.title) { out.push(word.clone()) }
+    for word in terms(memory.body) { out.push(word.clone()) }
+    out
+}
+
+pub fn count(words: Vec<str>, word: str) -> f64 {
+    let c: f64 = 0.0
+    for w in words { if w == word { c += 1.0 } }
+    c
+}
+
+pub fn document_frequency(documents: Vec<Vec<str>>, word: str) -> f64 {
+    let df: f64 = 0.0
+    for d in documents { if count(d, word) > 0.0 { df += 1.0 } }
+    df
+}
+
+pub fn search(memories: Vec<etch.memory.Memory>, query: str, limit: u64) -> Vec<Scored> {
+    let query_terms = terms(query)
+    let documents: Vec<Vec<str>> = []
+    let total: f64 = 0.0
+    for m in memories {
+        let t = document_terms(m)
+        total += t.len().to_f64()
+        documents.push(move t)
+    }
+    let n = documents.len().to_f64()
+    if n == 0.0 { return [] }
+    let average = total / n
+    let scored: Vec<Scored> = []
+    for i in 0..documents.len() {
+        let words = documents[i].clone()
+        let length = words.len().to_f64()
+        let score: f64 = 0.0
+        for q in query_terms {
+            let tf = count(words, q)
+            if tf > 0.0 {
+                let df = document_frequency(documents, q)
+                let idf = std.f64.ln(1.0 + (n - df + 0.5) / (df + 0.5))
+                score += idf * (tf * (K1 + 1.0)) / (tf + K1 * (1.0 - B + B * length / average))
+            }
+        }
+        if score > 0.0 {
+            let boost = std.f64.ln(1.0 + memories[i].hits.to_f64()) * HIT_BOOST
+            scored.push(Scored { index: i, score: score + boost })
+        }
+    }
+    scored.sort_by { a, b => b.score.cmp(a.score) }
+    if scored.len() > limit { scored.slice(0, limit) } else { scored }
+}

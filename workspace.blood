@@ -1,0 +1,5 @@
+/// Etch workspace: the `etch` binary in applications/ and its libraries in packages/.
+Workspace {
+    members: ["packages/*", "applications/*"]
+    toolchain: "0.0.23"
+}

@@ -1,0 +1,36 @@
+/// Distilled memories: insert once per title, list per project, count how often they help.
+namespace etch.store
+
+pub fn add_memory(mut db: bsqlite.Database, project: str, session: str, draft: etch.memory.Draft) needs { std.sys.Fs } fails { bsqlite.Error } {
+    let params: Vec<bsqlite.OwnedVal> = [bsqlite.OwnedVal.text(project), bsqlite.OwnedVal.text(session), bsqlite.OwnedVal.text(draft.kind), bsqlite.OwnedVal.text(draft.title), bsqlite.OwnedVal.text(draft.body)]
+    let _ = db.exec_params("INSERT INTO memories (project, session, kind, title, body) VALUES (?, ?, ?, ?, ?)", params.view_of())?
+    let id = db.last_insert_rowid()
+    let index: Vec<bsqlite.OwnedVal> = [bsqlite.OwnedVal.Int(id), bsqlite.OwnedVal.text(draft.title), bsqlite.OwnedVal.text(draft.body)]
+    let _ = db.exec_params("INSERT INTO memories_fts (rowid, title, body) VALUES (?, ?, ?)", index.view_of())?
+}
+
+/// Stores the draft unless the project already has a memory with the same title.
+pub fn keep(mut db: bsqlite.Database, project: str, session: str, draft: etch.memory.Draft) needs { std.sys.Fs } fails { bsqlite.Error } {
+    if !has_title(mut db, project, draft.title)? { add_memory(mut db, project, session, draft)? }
+}
+
+pub fn memories(mut db: bsqlite.Database, project: str) -> Vec<etch.memory.Memory> needs { std.sys.Fs } fails { bsqlite.Error } {
+    let params: Vec<bsqlite.OwnedVal> = [bsqlite.OwnedVal.text(project)]
+    let rows = db.query_params("SELECT id, kind, title, body, hits FROM memories WHERE project = ? ORDER BY id", params.view_of())?
+    let out: Vec<etch.memory.Memory> = []
+    for i in 0..rows.len() {
+        out.push(etch.memory.Memory { id: integer_at(rows, i, 0), kind: text_at(rows, i, 1), title: text_at(rows, i, 2), body: text_at(rows, i, 3), hits: integer_at(rows, i, 4) })
+    }
+    out
+}
+
+pub fn has_title(mut db: bsqlite.Database, project: str, title: str) -> bool needs { std.sys.Fs } fails { bsqlite.Error } {
+    let params: Vec<bsqlite.OwnedVal> = [bsqlite.OwnedVal.text(project), bsqlite.OwnedVal.text(title)]
+    let rows = db.query_params("SELECT id FROM memories WHERE project = ? AND title = ? LIMIT 1", params.view_of())?
+    !rows.is_empty()
+}
+
+pub fn record_hit(mut db: bsqlite.Database, id: i64) needs { std.sys.Fs } fails { bsqlite.Error } {
+    let params: Vec<bsqlite.OwnedVal> = [bsqlite.OwnedVal.Int(id)]
+    let _ = db.exec_params("UPDATE memories SET hits = hits + 1 WHERE id = ?", params.view_of())?
+}

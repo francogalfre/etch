@@ -1,0 +1,17 @@
+/// Raw hook events, kept per session until the session is distilled.
+namespace etch.store
+
+pub fn add_event(mut db: bsqlite.Database, session: str, project: str, event: etch.memory.Event) needs { std.sys.Fs } fails { bsqlite.Error } {
+    let params: Vec<bsqlite.OwnedVal> = [bsqlite.OwnedVal.text(session), bsqlite.OwnedVal.text(project), bsqlite.OwnedVal.text(event.kind), bsqlite.OwnedVal.text(event.tool), bsqlite.OwnedVal.text(event.body)]
+    let _ = db.exec_params("INSERT INTO events (session, project, kind, tool, body) VALUES (?, ?, ?, ?, ?)", params.view_of())?
+}
+
+pub fn session_events(mut db: bsqlite.Database, session: str) -> Vec<etch.memory.Event> needs { std.sys.Fs } fails { bsqlite.Error } {
+    let params: Vec<bsqlite.OwnedVal> = [bsqlite.OwnedVal.text(session)]
+    let rows = db.query_params("SELECT kind, tool, body FROM events WHERE session = ? ORDER BY id", params.view_of())?
+    let out: Vec<etch.memory.Event> = []
+    for i in 0..rows.len() {
+        out.push(etch.memory.Event { kind: text_at(rows, i, 0), tool: text_at(rows, i, 1), body: text_at(rows, i, 2) })
+    }
+    out
+}

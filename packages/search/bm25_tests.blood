@@ -1,0 +1,12 @@
+namespace etch.search
+
+test "search ranks the memory about the query first" {
+    let memories: Vec<etch.memory.Memory> = [
+        etch.memory.Memory { id: 1, kind: "change", title: "Edited README", body: "docs only", hits: 0 },
+        etch.memory.Memory { id: 2, kind: "fix", title: "Fixed flaky upload test", body: "S3 mock timed out, raised timeout to 30s", hits: 0 },
+        etch.memory.Memory { id: 3, kind: "decision", title: "Use pnpm", body: "team prefers pnpm over npm", hits: 0 },
+    ]
+    let hits = search(memories, "why did the upload test fail", 3)
+    assert hits.len() == 1
+    assert hits[0].index == 1
+}

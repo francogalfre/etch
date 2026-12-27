@@ -1,0 +1,13 @@
+namespace etch.mcp
+
+test "parse_request reads a tool call and its arguments" {
+    let request = parse_request("{\"jsonrpc\":\"2.0\",\"id\":7,\"method\":\"tools/call\",\"params\":{\"name\":\"etch_search\",\"arguments\":{\"query\":\"cart\"}}}")?
+    assert request.id == "7"
+    assert request.tool == "etch_search"
+    assert request.arguments.contains("cart")
+}
+
+test "answer leaves tool calls to the caller" {
+    let request = Request { id: "1", method: "tools/call", tool: "etch_save", arguments: "{}" }
+    assert answer(request, "0.1.0") is .None
+}

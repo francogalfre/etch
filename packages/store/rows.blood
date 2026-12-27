@@ -1,0 +1,12 @@
+/// Reads typed cells from a result set, with empty defaults for missing values.
+namespace etch.store
+
+pub fn text_at(rows: bsqlite.RowSet, row: u64, column: u64) -> str {
+    let .Some(value) = rows.cell(row, column) else { return "" }
+    value.as_str() ?? ""
+}
+
+pub fn integer_at(rows: bsqlite.RowSet, row: u64, column: u64) -> i64 {
+    let .Some(value) = rows.cell(row, column) else { return 0 }
+    value.as_i64() ?? 0
+}
