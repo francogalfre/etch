@@ -1,0 +1,31 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  blood:
+    runs-on: ubuntu-latest
+    env:
+      BLOOD_TOOLCHAIN_AUTO: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Blood 0.0.23
+        run: |
+          curl -fsSLO https://github.com/anomalyco/blood/raw/HEAD/tools/install/install.sh
+          sh install.sh --version 0.0.23
+          echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
+      - name: Check
+        run: blood check
+      - name: Test
+        run: blood test
+      - name: Build
+        run: blood build etch.main -o build/etch
+      - name: Smoke test
+        run: |
+          export ETCH_DB="$RUNNER_TEMP/etch.db"
+          echo '{"session_id":"s1","cwd":"/code/shop","prompt":"fix the cart total"}' | build/etch hook UserPromptSubmit
+          echo '{"session_id":"s1","cwd":"/code/shop","last_assistant_message":"Cart total includes taxes"}' | build/etch hook Stop
+          build/etch search shop "cart total" | grep -q "fix the cart total"
