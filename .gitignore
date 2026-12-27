@@ -1,0 +1,11 @@
+/build/
+*.db
+*.db-shm
+*.db-wal
+*.o
+*.obj
+*.exe
+*.dll
+*.lib
+*.pdb
+.DS_Store
