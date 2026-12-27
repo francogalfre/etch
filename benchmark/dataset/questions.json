@@ -1,0 +1,340 @@
+[
+  {
+    "id": "q01",
+    "question": "My local migrations can't connect to the database. Which port is the dev Postgres actually exposed on?",
+    "keywords": [
+      "5433"
+    ],
+    "session": "s01",
+    "type": "setup"
+  },
+  {
+    "id": "q02",
+    "question": "Which Postgres client library did we pick for Drizzle, and what was the reasoning?",
+    "keywords": [
+      "postgres.js"
+    ],
+    "session": "s01",
+    "type": "decision"
+  },
+  {
+    "id": "q03",
+    "question": "Remind me why we went with Drizzle instead of the more common ORM?",
+    "keywords": [
+      "prisma"
+    ],
+    "session": "s01",
+    "type": "decision"
+  },
+  {
+    "id": "q04",
+    "question": "How do I want new dependencies installed in this monorepo?",
+    "keywords": [
+      "--filter"
+    ],
+    "session": "s01",
+    "type": "preference"
+  },
+  {
+    "id": "q05",
+    "question": "Which file defines the database tables?",
+    "keywords": [
+      "packages/db/src/schema.ts"
+    ],
+    "session": "s01",
+    "type": "location"
+  },
+  {
+    "id": "q06",
+    "question": "Adding the same product twice used to create two separate lines in the cart. How did we solve that?",
+    "keywords": [
+      "cart_items_cart_product_idx"
+    ],
+    "session": "s02",
+    "type": "fix"
+  },
+  {
+    "id": "q07",
+    "question": "What's my rule for how prices and money amounts are stored?",
+    "keywords": [
+      "cents"
+    ],
+    "session": "s02",
+    "type": "preference"
+  },
+  {
+    "id": "q08",
+    "question": "Why is the cart persisted on the server instead of in the browser?",
+    "keywords": [
+      "abandoned cart"
+    ],
+    "session": "s02",
+    "type": "decision"
+  },
+  {
+    "id": "q09",
+    "question": "Stripe webhook verification kept rejecting requests at first. What was wrong and what did we change?",
+    "keywords": [
+      "express.raw",
+      "raw body"
+    ],
+    "session": "s03",
+    "type": "fix"
+  },
+  {
+    "id": "q10",
+    "question": "How do I get Stripe events delivered to the API on my machine?",
+    "keywords": [
+      "stripe listen"
+    ],
+    "session": "s03",
+    "type": "setup"
+  },
+  {
+    "id": "q11",
+    "question": "Where is the Stripe webhook handler implemented?",
+    "keywords": [
+      "apps/api/src/routes/webhooks/stripe.ts"
+    ],
+    "session": "s03",
+    "type": "location"
+  },
+  {
+    "id": "q12",
+    "question": "The email worker crashed on startup saying it couldn't find our db package. What was the fix?",
+    "keywords": [
+      "workspace:*"
+    ],
+    "session": "s04",
+    "type": "fix"
+  },
+  {
+    "id": "q13",
+    "question": "Where do the email templates live?",
+    "keywords": [
+      "apps/worker/src/emails"
+    ],
+    "session": "s04",
+    "type": "location"
+  },
+  {
+    "id": "q14",
+    "question": "How did I say the HTML for emails should be built?",
+    "keywords": [
+      "react-email"
+    ],
+    "session": "s04",
+    "type": "preference"
+  },
+  {
+    "id": "q15",
+    "question": "Which service sends our transactional emails, and why that one?",
+    "keywords": [
+      "resend",
+      "3,000"
+    ],
+    "session": "s04",
+    "type": "decision"
+  },
+  {
+    "id": "q16",
+    "question": "The API integration tests used to fail at random. What was causing it?",
+    "keywords": [
+      "parallel"
+    ],
+    "session": "s05",
+    "type": "fix"
+  },
+  {
+    "id": "q17",
+    "question": "Is it ok to stub out Postgres in the API integration tests?",
+    "keywords": [
+      "mock"
+    ],
+    "session": "s05",
+    "type": "preference"
+  },
+  {
+    "id": "q18",
+    "question": "Which database do the integration tests run against?",
+    "keywords": [
+      "shoplane_test"
+    ],
+    "session": "s05",
+    "type": "setup"
+  },
+  {
+    "id": "q19",
+    "question": "Why doesn't the products endpoint use plain page/offset pagination?",
+    "keywords": [
+      "cursor",
+      "duplicate"
+    ],
+    "session": "s06",
+    "type": "decision"
+  },
+  {
+    "id": "q20",
+    "question": "How do I want data loaded in the Next.js pages?",
+    "keywords": [
+      "server components"
+    ],
+    "session": "s06",
+    "type": "preference"
+  },
+  {
+    "id": "q21",
+    "question": "How do I fill my local database with sample products?",
+    "keywords": [
+      "db:seed"
+    ],
+    "session": "s06",
+    "type": "setup"
+  },
+  {
+    "id": "q22",
+    "question": "Server-side requests from the web app to the API failed on a hard reload. What fixed it?",
+    "keywords": [
+      "127.0.0.1:4000"
+    ],
+    "session": "s07",
+    "type": "fix"
+  },
+  {
+    "id": "q23",
+    "question": "What checks should you always run before telling me a task is done?",
+    "keywords": [
+      "pnpm typecheck"
+    ],
+    "session": "s07",
+    "type": "preference"
+  },
+  {
+    "id": "q24",
+    "question": "Why did a customer receive their order confirmation email two times?",
+    "keywords": [
+      "retried"
+    ],
+    "session": "s08",
+    "type": "fix"
+  },
+  {
+    "id": "q25",
+    "question": "Which file has the logic that ignores Stripe events we already handled?",
+    "keywords": [
+      "apps/api/src/services/webhook.service.ts"
+    ],
+    "session": "s08",
+    "type": "location"
+  },
+  {
+    "id": "q26",
+    "question": "The stock migration blew up on the existing products. What was the fix?",
+    "keywords": [
+      "default(0)"
+    ],
+    "session": "s09",
+    "type": "fix"
+  },
+  {
+    "id": "q27",
+    "question": "How do we keep from overselling when lots of people check out at once, and why that approach?",
+    "keywords": [
+      ".for('update')",
+      "optimistic"
+    ],
+    "session": "s09",
+    "type": "decision"
+  },
+  {
+    "id": "q28",
+    "question": "Where is the job that gives back stock from reservations nobody paid for?",
+    "keywords": [
+      "apps/worker/src/jobs/release-expired-reservations.ts"
+    ],
+    "session": "s09",
+    "type": "location"
+  },
+  {
+    "id": "q29",
+    "question": "Why did we get rid of Redis?",
+    "keywords": [
+      "railway"
+    ],
+    "session": "s10",
+    "type": "decision"
+  },
+  {
+    "id": "q30",
+    "question": "What runs our background job queue right now?",
+    "keywords": [
+      "pg-boss"
+    ],
+    "session": "s10",
+    "type": "changed",
+    "stale": [
+      "bullmq"
+    ]
+  },
+  {
+    "id": "q31",
+    "question": "Does checkout send customers to a page hosted by Stripe, or is the card form on our own site?",
+    "keywords": [
+      "payment element"
+    ],
+    "session": "s11",
+    "type": "changed",
+    "stale": [
+      "checkout.sessions.create"
+    ]
+  },
+  {
+    "id": "q32",
+    "question": "I changed the public Stripe key in the web env file but the frontend still sees an empty value. Why?",
+    "keywords": [
+      "restart"
+    ],
+    "session": "s11",
+    "type": "setup"
+  },
+  {
+    "id": "q33",
+    "question": "How long does a guest cart stick around before its cookie expires?",
+    "keywords": [
+      "30 days"
+    ],
+    "session": "s12",
+    "type": "changed",
+    "stale": [
+      "7 days"
+    ]
+  },
+  {
+    "id": "q34",
+    "question": "Where are the environment variables validated?",
+    "keywords": [
+      "packages/config/src/env.ts"
+    ],
+    "session": "s12",
+    "type": "location"
+  },
+  {
+    "id": "q35",
+    "question": "The production build of the web app failed on the cart route. What was the cause and the fix?",
+    "keywords": [
+      "force-dynamic",
+      "prerender"
+    ],
+    "session": "s12",
+    "type": "fix"
+  },
+  {
+    "id": "q36",
+    "question": "What format do I want for commit messages?",
+    "keywords": [
+      "conventional commits"
+    ],
+    "session": "s12",
+    "type": "preference"
+  }
+]
