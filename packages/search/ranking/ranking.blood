@@ -18,9 +18,13 @@ pub struct WordScore {
 }
 
 pub fn rank_by_words(query: str, candidates: Vec<Candidate>) -> Ranking {
+    rank_by_word_scores(score_candidates(query, candidates))
+}
+
+pub fn rank_by_word_scores(scores: Vec<WordScore>) -> Ranking {
     let entries: Vec<Ranked> = []
 
-    for score in score_candidates(query, candidates) {
+    for score in scores {
         entries.push(Ranked { id: score.id, score: score.relevance })
     }
 

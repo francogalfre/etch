@@ -30,8 +30,8 @@ fn strict_first_prompt_hits(mut database: bsqlite.Database, workspace: Workspace
     let expression = etch.search.build_match_expression(prompt)
     let found = etch.store.find_candidates(mut database, workspace.project, expression, CANDIDATE_LIMIT)?
     let meaning = score_by_meaning(mut database, workspace, found, prompt)?
-    let words = etch.search.score_candidates(prompt, to_candidates(found))
-    let ranking = keep_really_close(rank_found(prompt, found, meaning), words, meaning)
+    let words = etch.search.score_candidates(prompt, to_candidates(mut database, workspace.project, found)?)
+    let ranking = keep_really_close(rank_found(mut database, workspace.project, prompt, found, meaning)?, words, meaning)
     if ranking.entries.is_empty() { return SearchHits { memories: [], revisions: [], closeness: Map.new() } }
 
     let contenders = read_in_order(mut database, workspace.project, found, etch.search.list_contenders(ranking, CANDIDATE_LIMIT))?

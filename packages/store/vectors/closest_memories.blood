@@ -11,9 +11,9 @@ pub struct Neighbour {
     pub similarity: f64
 }
 
-// replaced memories are left out, forgotten ones have no vector
+// a replaced memory counts through the memory that replaced it, forgotten ones have no vector
 pub fn measure_closeness(mut database: bsqlite.Database, project: str, layout: etch.meaning.Layout, query: etch.meaning.Vector) -> Vec<Closeness> needs { std.sys.Fs } fails { bsqlite.Error } {
-    let replaced = list_replaced_ids(mut database)?
+    let owners = map_to_current(list_replacements(mut database)?)
     let parameters: Vec<bsqlite.OwnedVal> = [bsqlite.OwnedVal.text(project), .Int(model_version(layout))]
     let rows = database.query_params("SELECT record_bytes, records FROM vector_chunks WHERE project = ? AND model = ?", parameters.view_of())?
     let closeness: Vec<Closeness> = []
@@ -25,33 +25,42 @@ pub fn measure_closeness(mut database: bsqlite.Database, project: str, layout: e
         // the records are scored where the query left them, a copy would cost as much as the scan
         let .Some(cell) = rows.cell(row, 1) else { continue }
         let .Blob(records) = cell else { continue }
-        score_records(records.view_of(), record_bytes.to_u64(), query, replaced, mut closeness)
+        score_records(records.view_of(), record_bytes.to_u64(), query, owners, mut closeness)
     }
 
-    closeness
+    keep_closest_per_memory(move closeness, owners)
 }
 
-// a range over the replacement index reads only the few replaced rows
-fn list_replaced_ids(mut database: bsqlite.Database) -> Set<u64> needs { std.sys.Fs } fails { bsqlite.Error } {
-    let rows = database.query("SELECT id FROM memories WHERE superseded_by > 0")?
-    let replaced: Set<u64> = Set.new()
-
-    for row in 0..rows.len() {
-        let _ = replaced.insert(integer_at(rows, row, 0).to_u64())
-    }
-
-    replaced
-}
-
-fn score_records(records: [u8], record_bytes: u64, query: etch.meaning.Vector, replaced: Set<u64>, mut closeness: Vec<Closeness>) {
+fn score_records(records: [u8], record_bytes: u64, query: etch.meaning.Vector, owners: Map<i64, i64>, mut closeness: Vec<Closeness>) {
     for position in 0..records.len() / record_bytes {
         let start = position * record_bytes
-        let id = std.bytes.load_u64_le(records, start)
-        if replaced.contains(id) { continue }
-
+        let id = std.bytes.load_u64_le(records, start).to_i64()
         let similarity = etch.meaning.similarity_to_packed(query, records[start + RECORD_ID_BYTES..start + record_bytes])
-        closeness.push(Closeness { id: id.to_i64(), similarity: similarity.to_f64() })
+        closeness.push(Closeness { id: owners.lookup(id) ?? id, similarity: similarity.to_f64() })
     }
+}
+
+// a memory with a replaced twin keeps only its closest record
+fn keep_closest_per_memory(move closeness: Vec<Closeness>, owners: Map<i64, i64>) -> Vec<Closeness> {
+    if owners.len() == 0 { return closeness }
+
+    let best: Map<i64, f64> = Map.new()
+    let ids: Vec<i64> = []
+    for near in closeness {
+        if best.lookup(near.id) is .None {
+            ids.push(near.id)
+            best.insert(near.id, near.similarity)
+            continue
+        }
+        if near.similarity > (best.lookup(near.id) ?? 0.0) { best.insert(near.id, near.similarity) }
+    }
+
+    let kept: Vec<Closeness> = []
+    for id in ids {
+        kept.push(Closeness { id: id, similarity: best.lookup(id) ?? 0.0 })
+    }
+
+    kept
 }
 
 // the closest current memories of the project to a text, closest first

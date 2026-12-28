@@ -32,7 +32,7 @@ test "candidates stop at the limit" {
     }
 }
 
-test "superseded memories are not candidates" {
+test "the memory that replaced one answers to its words" {
     provide { std.sys.Host } {
         let store = open_temporary_store()?
         defer close_temporary_store(move store)
@@ -42,7 +42,7 @@ test "superseded memories are not candidates" {
 
         supersede_memory(mut store.database, 1, new)?
 
-        assert find_candidates(mut store.database, PROJECT, "\"drizzle\"", 10)?.is_empty()
+        assert find_candidates(mut store.database, PROJECT, "\"drizzle\"", 10)?.len() == 1
     }
 }
 
