@@ -1,8 +1,7 @@
 namespace etch.search
 
-// tuned on tools/meaning/dev, never on the benchmark questions
-const WORD_WEIGHT: f64 = 0.3
-const HALF_WEIGHT_RELEVANCE: f64 = 3.0
+// the best word match adds this much, relative to the best word score of the query
+const WORD_WEIGHT: f64 = 0.15
 const CLOSE_ENOUGH_SIMILARITY: f64 = 0.23
 const COVERED_ENOUGH: f64 = 0.15
 const LOWEST_SIMILARITY: f64 = 0.2
@@ -36,6 +35,10 @@ fn is_anything_close(words: Vec<WordScore>, meaning: Vec<MeaningScore>) -> bool 
 
 // a memory counts when its words cover enough of the query or its meaning is near
 fn add_scores(words: Vec<WordScore>, meaning: Vec<MeaningScore>) -> Vec<Ranked> {
+    let best = 0.0
+    for word in words {
+        if word.relevance > best { best = word.relevance }
+    }
     let positions: Map<i64, u64> = Map.new()
     for position in 0..words.len() {
         positions.insert(words[position].id, position)
@@ -47,12 +50,12 @@ fn add_scores(words: Vec<WordScore>, meaning: Vec<MeaningScore>) -> Vec<Ranked> 
         let word = word_score(words, positions, near.id)
         if near.similarity < LOWEST_SIMILARITY && word.coverage < COVERED_ENOUGH { continue }
         let _ = scored.insert(near.id)
-        fused.push(Ranked { id: near.id, score: near.similarity + weigh_words(word.relevance) })
+        fused.push(Ranked { id: near.id, score: near.similarity + weigh_words(word.relevance, best) })
     }
 
     for word in words {
         if word.coverage < COVERED_ENOUGH || scored.contains(word.id) { continue }
-        fused.push(Ranked { id: word.id, score: weigh_words(word.relevance) })
+        fused.push(Ranked { id: word.id, score: weigh_words(word.relevance, best) })
     }
 
     fused
@@ -64,7 +67,9 @@ fn word_score(words: Vec<WordScore>, positions: Map<i64, u64>, id: i64) -> WordS
     words[position]
 }
 
-// saturates, so a long run of matched words cannot drown a much closer meaning
-fn weigh_words(relevance: f64) -> f64 {
-    WORD_WEIGHT * relevance / (relevance + HALF_WEIGHT_RELEVANCE)
+// a word score relative to the best one, so one query's scores share a scale
+fn weigh_words(relevance: f64, best: f64) -> f64 {
+    if best == 0.0 { return 0.0 }
+
+    WORD_WEIGHT * relevance / best
 }

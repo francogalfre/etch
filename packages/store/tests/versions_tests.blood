@@ -25,7 +25,7 @@ test "a changed body under the same title becomes a new version" {
         assert first != second
         assert current_bodies(mut store.database)? == ["4000"]
         assert titles(list_older_versions(mut store.database, second)?) == ["api port"]
-        assert titles(find_candidates(mut store.database, PROJECT, "\"3000\"", 10)?) == ["api port"]
+        assert find_candidates(mut store.database, PROJECT, "\"3000\"", 10)?.is_empty()
         assert save(mut store.database, "api port", "4000", .None)? == second
         assert count_memories(mut store.database)? == 2
     }

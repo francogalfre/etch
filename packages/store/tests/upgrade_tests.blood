@@ -47,7 +47,7 @@ test "an upgraded store indexes new memories and allows a title again once repla
 
         assert written.is_new
         assert titles(find_candidates(mut database, PROJECT, "\"workspaces\"", 10)?) == ["use pnpm"]
-        assert titles(find_candidates(mut database, PROJECT, "\"always\"", 10)?) == ["use pnpm"]
+        assert find_candidates(mut database, PROJECT, "\"always\"", 10)?.is_empty()
         assert delete_memory(mut database, written.id)?.is_some()
         assert titles(find_candidates(mut database, PROJECT, "\"always\"", 10)?) == ["use pnpm"]
     }

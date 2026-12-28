@@ -13,7 +13,6 @@ pub fn find_candidates(mut database: bsqlite.Database, project: str, match_expre
     if live_ids.is_empty() { return [] }
 
     let tallies = count_matched_terms(mut database, match_expression)?
-    carry_to_current(mut tallies, list_replacements(mut database)?)
     if live_ids.len() <= SMALL_PROJECT_LIMIT {
         return read_best_live(mut database, project, keep_listed(tallies, live_ids), limit)?
     }
@@ -52,19 +51,4 @@ fn read_live_in_order(mut database: bsqlite.Database, project: str, ids: [i64], 
     }
 
     memories
-}
-
-// a replaced memory's matches count for the memory that replaced it
-fn carry_to_current(mut tallies: Vec<u64>, replacements: Vec<Replacement>) {
-    for replacement in replacements {
-        let replaced = replacement.replaced_id.to_u64()
-        let current = replacement.current_id.to_u64()
-        if replaced >= tallies.len() || tallies[replaced] == 0 { continue }
-
-        if tallies.len() <= current {
-            tallies.reserve(current + 1 - tallies.len())
-            while tallies.len() <= current { tallies.push(0) }
-        }
-        if tallies[replaced] > tallies[current] { tallies[current] = tallies[replaced] }
-    }
 }

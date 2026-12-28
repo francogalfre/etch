@@ -25,17 +25,16 @@ fn search_memories(mut database: bsqlite.Database, workspace: Workspace, query: 
     let expression = etch.search.build_match_expression(query)
     let found = etch.store.find_candidates(mut database, workspace.project, expression, CANDIDATE_LIMIT)?
     let meaning = score_by_meaning(mut database, workspace, found, query)?
-    let ranking = rank_found(mut database, workspace.project, query, found, meaning)?
+    let ranking = rank_found(query, found, meaning)
     let contenders = read_in_order(mut database, workspace.project, found, etch.search.list_contenders(ranking, std.num.max(limit * 2, FEWEST_CONTENDERS)))?
 
     order_hits(workspace.configuration, mut ranking, contenders, query, limit)
 }
 
-fn rank_found(mut database: bsqlite.Database, project: str, query: str, found: Vec<etch.memory.Memory>, meaning: Vec<etch.search.MeaningScore>) -> etch.search.Ranking needs { std.sys.Fs } fails { bsqlite.Error } {
-    let words = etch.search.score_candidates(query, to_candidates(mut database, project, found)?)
-    if meaning.is_empty() { return etch.search.rank_by_word_scores(words) }
+fn rank_found(query: str, found: Vec<etch.memory.Memory>, meaning: Vec<etch.search.MeaningScore>) -> etch.search.Ranking {
+    if meaning.is_empty() { return etch.search.rank_by_words(query, to_candidates(found)) }
 
-    etch.search.rank_by_words_and_meaning(words, meaning)
+    etch.search.rank_by_words_and_meaning(etch.search.score_candidates(query, to_candidates(found)), meaning)
 }
 
 // meaning can rank a memory that no word found, so it is read here
@@ -64,25 +63,14 @@ fn note_used_memories(journal_folder: str, memories: Vec<etch.memory.Memory>) ne
     etch.store.record_used_memories(journal_folder, ids.view_of()) catch { std.sys.IoError { kind } => std.sys.Stdio.eprintln("etch: cannot note the used memories (${kind})") }
 }
 
-fn to_candidates(mut database: bsqlite.Database, project: str, memories: Vec<etch.memory.Memory>) -> Vec<etch.search.Candidate> needs { std.sys.Fs } fails { bsqlite.Error } {
-    let replaced = etch.store.list_replaced_memories(mut database, project)?
+fn to_candidates(memories: Vec<etch.memory.Memory>) -> Vec<etch.search.Candidate> {
     let candidates: Vec<etch.search.Candidate> = []
 
     for memory in memories {
-        candidates.push(etch.search.Candidate { id: memory.id, title: memory.draft.title.clone(), body: body_with_replaced(memory, replaced), use_count: memory.use_count })
+        candidates.push(etch.search.Candidate { id: memory.id, title: memory.draft.title.clone(), body: memory.draft.body.clone(), use_count: memory.use_count })
     }
 
     candidates
-}
-
-// a memory answers to the words of the memories it replaced, so an old question still finds it
-fn body_with_replaced(memory: etch.memory.Memory, replaced: Vec<etch.memory.Memory>) -> str {
-    let text = memory.draft.body.clone()
-    for older in replaced {
-        if older.superseded_by == .Some(memory.id) { text.push("\n${older.draft.title}\n${older.draft.body}") }
-    }
-
-    text
 }
 
 fn pick_in_order(memories: Vec<etch.memory.Memory>, ids: Vec<i64>) -> Vec<etch.memory.Memory> {
