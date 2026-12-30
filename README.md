@@ -1,3 +1,5 @@
+[![BloodPkg](https://bloodpkg.org/badge/francogalfre/etch.svg)](https://bloodpkg.org/pkg/francogalfre/etch/)
+
 <p align="center">
   <img src="branding/banner/banner.svg" alt="etch, the fastest memory for your coding agent">
 </p>
