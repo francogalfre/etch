@@ -1,0 +1,15 @@
+namespace etch.capture
+
+test "looking around is not work" {
+    let looking: Vec<str> = ["grep -rn TODO src", "grep -rn TODO src 2>/dev/null", "grep -rn TODO src 2>&1", "find . -name '*.blood'", "git branch", "git branch -a", "git branch --all", "grep -rn \"=>\"\" src", "git branch --show-current", "git remote", "git remote -v", "git remote show origin", "echo hello > /dev/null"]
+    for command in looking {
+        assert !does_real_work(command)
+    }
+}
+
+test "writing or deleting with a reader is work" {
+    let writing: Vec<str> = ["grep -rn TODO src > notes.txt", "grep -rn TODO src >> notes.txt", "grep -rn TODO src >notes.txt", "find . -name '*.tmp' -delete", "find . -name '*.tmp' -exec rm {} ;", "sort names.txt -o sorted.txt", "git branch new-feature", "git branch -D old-feature", "git remote add upstream https://example.com/repo.git", "git remote remove upstream", "git remote rename origin upstream", "echo \"PORT=1\" >> .env.example"]
+    for command in writing {
+        assert does_real_work(command)
+    }
+}

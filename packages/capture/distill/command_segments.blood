@@ -5,7 +5,7 @@ fn list_command_segments(command: str) -> Vec<str> {
 
     for segment in split_chain(command) {
         let cleaned = drop_redirects(segment)
-        if !is_noise_command(cleaned) { segments.push(move cleaned) }
+        if writes_to_file(cleaned) || !is_noise_command(cleaned) { segments.push(move cleaned) }
     }
 
     segments
