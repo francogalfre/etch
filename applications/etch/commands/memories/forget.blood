@@ -24,6 +24,9 @@ fn forget_memory(options: Options) -> u8 needs { std.sys.Clock, std.sys.Env, std
     let database = open_database(workspace)?
 
     defer bsqlite.Database.close(move database)
+    if !belongs_to_project(mut database, workspace.project, id)? {
+        return report_failure("there is no memory #$id, see etch list")
+    }
     etch.store.make_commits_durable(mut database)?
     let .Some(restored_ids) = etch.store.delete_memory(mut database, id)? else { return report_failure("there is no memory #$id, see etch list") }
     etch.store.mark_deletion(workspace.configuration.journal_folder)?
