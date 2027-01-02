@@ -9,7 +9,7 @@ pub fn read_count(options: Options, name: str, fallback: u64) -> u64 fails { Usa
 pub fn parse_number(name: str, text: str) -> u64 fails { UsageError } {
     let parsed: Option<u64> = try std.num.parse_u64(text)
     let .Some(number) = parsed else { fail UsageError { message: "$name needs a number, not $text" } }
-
+    if number > LARGEST_COUNT { return LARGEST_COUNT }
     number
 }
 

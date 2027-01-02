@@ -30,6 +30,12 @@ test "the flag wins over the variable, the variable over the file, and the defau
     }
 }
 
+test "huge counts in settings are capped instead of overflowing" {
+    let settings = parse_settings("context_budget = 18446744073709551615\nretention_days = 99999999999999999\n")
+    assert settings.context_budget_in_tokens == LARGEST_COUNT
+    assert settings.retention_in_days == LARGEST_COUNT
+}
+
 test "settings read the budget and the retention, and ignore nonsense" {
     let settings = parse_settings("context_budget = 120\nretention_days=3\ncontext_budget = many\nunknown\n")
 

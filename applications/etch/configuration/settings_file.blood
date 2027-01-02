@@ -1,5 +1,8 @@
 namespace etch
 
+// a huge count means "no limit"; cap it so arithmetic cannot overflow
+pub const LARGEST_COUNT: u64 = 1000000
+
 pub struct Settings {
     pub database_path: str
     pub is_project_scoped: bool
@@ -36,6 +39,6 @@ fn apply_setting(line: str, mut settings: Settings) {
 fn parse_count(text: str, fallback: u64) -> u64 {
     let parsed: Option<u64> = try std.num.parse_u64(text)
     let .Some(count) = parsed else { return fallback }
-
+    if count > LARGEST_COUNT { return LARGEST_COUNT }
     count
 }
